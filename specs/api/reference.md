@@ -25,6 +25,9 @@ Get access to information involving Bits products and transactions.
 
 - [Get Cheermotes](https://dev.twitch.tv/docs/api/reference/bits.md#get-cheermotes): Gets a list of Cheermotes that users can use to cheer Bits.
 - [Get Custom Power-up](https://dev.twitch.tv/docs/api/reference/bits.md#get-custom-power-up): Gets a list of Custom Power-ups that the specified broadcaster created.
+- [Create Custom Power-up](https://dev.twitch.tv/docs/api/reference/bits.md#create-custom-power-up): Creates a Custom Power-up in the broadcaster's channel.
+- [Update Custom Power-up](https://dev.twitch.tv/docs/api/reference/bits.md#update-custom-power-up): Updates a Custom Power-up.
+- [Delete Custom Power-up](https://dev.twitch.tv/docs/api/reference/bits.md#delete-custom-power-up): Deletes a Custom Power-up that the broadcaster created.
 - [Get Bits Leaderboard](https://dev.twitch.tv/docs/api/reference/bits.md#get-bits-leaderboard): Gets the Bits leaderboard for the authenticated broadcaster.
 - [Get Extension Transactions](https://dev.twitch.tv/docs/api/reference/bits.md#get-extension-transactions): Gets an extension's list of transactions.
 

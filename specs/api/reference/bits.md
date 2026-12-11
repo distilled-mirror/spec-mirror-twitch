@@ -6,10 +6,13 @@ Source: https://dev.twitch.tv/docs/api/reference/bits/
 
 ## Contents {#contents}
 
-4 entries on this page:
+7 entries on this page:
 
 - [Get Cheermotes](#get-cheermotes)
 - [Get Custom Power-up](#get-custom-power-up)
+- [Create Custom Power-up](#create-custom-power-up)
+- [Update Custom Power-up](#update-custom-power-up)
+- [Delete Custom Power-up](#delete-custom-power-up)
 - [Get Bits Leaderboard](#get-bits-leaderboard)
 - [Get Extension Transactions](#get-extension-transactions)
 
@@ -195,11 +198,14 @@ Gets a list of Custom Power-ups that the specified broadcaster created.
 
 Requires one of the following:
 
-- A [user access token](https://dev.twitch.tv/docs/authentication.md#user-access-tokens) that includes the **bits:read** scope.
+- A [user access token](https://dev.twitch.tv/docs/authentication.md#user-access-tokens) that includes the **bits:read** or **channel:manage:power_ups** scope. The User ID associated with the token must match the _broadcaster\_id_ in the query parameter.
+- An [app access token](https://dev.twitch.tv/docs/authentication.md#app-access-tokens).
+  The application, through prior authorization, must have been granted:
+  - The **bits:read** or **channel:manage:power_ups** scope for the user represented by the *broadcaster_id* query parameter.
 
 ### Query Parameters
 
-- `broadcaster_id` — String, **Required**. The ID of the broadcaster whose Custom Power-ups you want to get. This ID must match the user ID found in the OAuth token.
+- `broadcaster_id` — String, **Required**. The ID of the broadcaster whose Custom Power-ups you want to get. If you use a user access token, this ID must match the user ID in the token.
 - `id` — String
   A list of IDs to filter the Power-ups by. To specify more than one ID, include this
   parameter for each Power-up you want to get. For example, 'id=1234&id=5678'. You may specify
@@ -207,6 +213,7 @@ Requires one of the following:
 
   Duplicate IDs are ignored. The response contains only the IDs that were found. If none of
   the IDs were found, the response is 404 Not Found.
+- `only_manageable_rewards` — Boolean. A Boolean value that determines whether the response contains only the Custom Power-ups that the app may manage (the app is identified by the ID in the Client-Id header). Set to **true** to get only the Custom Power-ups that the app may manage. The default is **false**.
 
 ### Response Body
 
@@ -227,19 +234,19 @@ Requires one of the following:
     - `data.default_image.url_2x` — String. The URL to a medium version of the image.
     - `data.default_image.url_4x` — String. The URL to a large version of the image.
   - `data.background_color` — String. The background color to use for the Custom Power-up. The color is in Hex format (for example, #00E5CB).
-  - `data.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up is enabled. Is **true** if enabled; otherwise, **false**. Disabled Custom Power-ups aren't shown to the user.
+  - `data.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up is enabled. Is **true** if enabled; otherwise, **false**. Disabled Custom Power-ups are not shown to the viewer.
   - `data.is_user_input_required` — Boolean. A Boolean value that determines whether the user must enter information when redeeming the Custom Power-up. Is **true** if the user is prompted.
   - `data.max_per_stream_setting` — Object. The settings used to determine whether to apply a maximum to the number of redemptions allowed per live stream.
     - `data.max_per_stream_setting.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up applies a limit on the number of redemptions allowed per live stream. Is **true** if the Custom Power-up applies a limit.
     - `data.max_per_stream_setting.max_per_stream` — Int64. The maximum number of redemptions allowed per live stream.
   - `data.max_per_user_per_stream_setting` — Object. The settings used to determine whether to apply a maximum to the number of redemptions allowed per user per live stream.
-    - `data.max_per_user_per_stream_setting.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up applies a limit on the number of redemptions allowed per user per live stream. Is **true** if the custom Power-up applies a limit.
+    - `data.max_per_user_per_stream_setting.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up applies a limit on the number of redemptions allowed per user per live stream. Is **true** if the Custom Power-up applies a limit.
     - `data.max_per_user_per_stream_setting.max_per_user_per_stream` — Int64. The maximum number of redemptions allowed per user per live stream.
   - `data.global_cooldown_setting` — Object. The settings used to determine whether to apply a cooldown period between redemptions and the length of the cooldown.
     - `data.global_cooldown_setting.is_enabled` — Boolean. A Boolean value that determines whether to apply a cooldown period. Is **true** if a cooldown period is enabled.
     - `data.global_cooldown_setting.global_cooldown_seconds` — Int64. The cooldown period, in seconds.
   - `data.is_paused` — Boolean. A Boolean value that determines whether the Custom Power-up is currently paused. Is **true** if the Custom Power-up is paused. Viewers can't redeem paused Custom Power-ups.
-  - `data.is_in_stock` — Boolean. A Boolean value that determines whether the Custom Power-up is currently in stock. Is **true** if the Custom Power-up is in stock. Viewers can't redeem out of stock custom Power-ups.
+  - `data.is_in_stock` — Boolean. A Boolean value that determines whether the Custom Power-up is currently in stock. Is **true** if the Custom Power-up is in stock. Viewers can't redeem out of stock Custom Power-ups.
   - `data.redemptions_redeemed_current_stream` — Integer, Nullable. The number of redemptions redeemed during the current live stream. The number counts against the `max_per_stream_setting` limit. This field is **null** if the broadcaster's stream isn't live or `max_per_stream_setting` isn't enabled.
   - `data.cooldown_expires_at` — String, Nullable. The timestamp of when the cooldown period expires. Is **null** if the Custom Power-up isn't in a cooldown state. See the `global_cooldown_setting` field.
 
@@ -251,12 +258,13 @@ Requires one of the following:
   - The request exceeds the maximum number of *id* query parameters that you may specify.
 - **401 Unauthorized**
   - The ID in *broadcaster_id* must match the user ID in the user access token.
-  - The Authorization header must specify a user access token.
-  - The user access token must include the **bits:read** scope.
-  - The OAuth token is not valid.
-  - The ID in the Client-Id header must match the Client ID in the OAuth token.
+  - The Authorization header is required and must contain a user access token or an app access token.
+  - The user access token must include the **bits:read** or **channel:manage:power_ups** scope.
+  - If you use an app access token, the user in *broadcaster_id* must have authorized your app with the **bits:read** or **channel:manage:power_ups** scope.
+  - The access token is not valid.
+  - The client ID specified in the Client-Id header does not match the client ID specified in the access token.
 - **403 Forbidden**
-  - The broadcaster is not a partner or affiliate.
+  - The broadcaster doesn't have access to Custom Power-ups.
 - **404 Not Found**
   - All of the Custom Power-ups specified using the *id* query parameter were not found.
 - **500 Internal Server Error** — An internal server error occurred. Please report this issue on [our issue tracker](https://github.com/twitchdev/issues/).
@@ -264,7 +272,7 @@ Requires one of the following:
 ### Request Example
 
 ```bash
-curl -X GET 'https://api.twitch.tv/helix/bits/custom_power_ups?broadcaster_id=274637212' \
+curl -X GET 'https://api.twitch.tv/helix/bits/custom_power_ups?broadcaster_id=141981764' \
   -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
   -H 'Client-Id: YOUR_CLIENT_ID'
 ```
@@ -275,15 +283,15 @@ curl -X GET 'https://api.twitch.tv/helix/bits/custom_power_ups?broadcaster_id=27
 {
   "data": [
     {
-      "broadcaster_name": "torpedo09",
-      "broadcaster_login": "torpedo09",
-      "broadcaster_id": "274637212",
+      "broadcaster_name": "TwitchDev",
+      "broadcaster_login": "twitchdev",
+      "broadcaster_id": "141981764",
       "id": "92af127c-7326-4483-a52b-b0da0be61c02",
       "image": null,
       "background_color": "#00FF00",
       "is_enabled": true,
       "bits": 100,
-      "title": "game analysis",
+      "title": "Alert the Horde",
       "prompt": "",
       "is_user_input_required": false,
       "max_per_stream_setting": {
@@ -311,6 +319,382 @@ curl -X GET 'https://api.twitch.tv/helix/bits/custom_power_ups?broadcaster_id=27
     ...
   ]
 }
+```
+
+## Create Custom Power-up {#create-custom-power-up}
+
+Creates a Custom Power-up in the broadcaster's channel. Custom Power-ups are available on channels of
+monetized streamers. Viewers redeem Custom Power-ups from the Power-ups and Rewards menu on a channel
+using Bits.
+
+> **Note** A channel may offer a maximum of 50 Custom Power-ups, which includes both enabled and disabled Power-ups.
+
+### Endpoint
+
+`POST https://api.twitch.tv/helix/bits/custom_power_ups`
+
+### Authorization
+
+Requires one of the following:
+
+- A [user access token](https://dev.twitch.tv/docs/authentication.md#user-access-tokens) that includes the **channel:manage:power_ups** scope. The User ID associated with the token must match the _broadcaster\_id_ in the query parameter.
+- An [app access token](https://dev.twitch.tv/docs/authentication.md#app-access-tokens).
+  The application, through prior authorization, must have been granted:
+  - The **channel:manage:power_ups** scope for the user represented by the *broadcaster_id* query parameter.
+
+### Query Parameters
+
+- `broadcaster_id` — String, **Required**. The ID of the broadcaster to add the Custom Power-up to. If you use a user access token, this ID must match the user ID in the token.
+
+### Request Body
+
+- `title` — String, **Required**. The Custom Power-up's title. The title may contain a maximum of 45 characters and it must be unique (case-insensitive) amongst all of the broadcaster's Custom Power-ups.
+- `bits` — Int64, **Required**. The number of Bits a viewer uses to redeem the Custom Power-up. The minimum is 10 and the maximum is 10,000.
+- `prompt` — String. The prompt shown to the viewer when they redeem the Custom Power-up. Specify a prompt if `is_user_input_required` is **true**. The prompt is limited to a maximum of 200 characters.
+- `is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up is enabled. Viewers see only enabled Custom Power-ups. The default is **true**.
+- `background_color` — String. The background color to use for the Custom Power-up. Specify the color using Hex format (for example, #9147FF). If you don't specify a color, one is chosen at random.
+- `is_user_input_required` — Boolean. A Boolean value that determines whether the user needs to enter information when redeeming the Custom Power-up. See the `prompt` field. The default is **false**.
+- `is_max_per_stream_enabled` — Boolean. A Boolean value that determines whether to limit the maximum number of redemptions allowed per live stream (see the `max_per_stream` field). The default is **false**.
+- `max_per_stream` — Int64. The maximum number of redemptions allowed per live stream. Applied only if `is_max_per_stream_enabled` is **true**. The minimum value is 1.
+- `is_max_per_user_per_stream_enabled` — Boolean. A Boolean value that determines whether to limit the maximum number of redemptions allowed per user per live stream (see the `max_per_user_per_stream` field). The default is **false**.
+- `max_per_user_per_stream` — Int64. The maximum number of redemptions allowed per user per live stream. Applied only if `is_max_per_user_per_stream_enabled` is **true**. The minimum value is 1.
+- `is_global_cooldown_enabled` — Boolean. A Boolean value that determines whether to apply a cooldown period between redemptions (see the `global_cooldown_seconds` field for the duration of the cooldown period). The default is **false**.
+- `global_cooldown_seconds` — Int64. The cooldown period, in seconds. Applied only if the `is_global_cooldown_enabled` field is **true**. The minimum value is 1 and the maximum value is 604,800 (7 days). The Creator Dashboard shows cooldowns in whole minutes, so a cooldown under 60 seconds appears there as 0 minutes.
+
+### Response Body
+
+- `data` — Object[]. A list that contains the Custom Power-up you created.
+  - `data.broadcaster_id` — String. The ID that uniquely identifies the broadcaster.
+  - `data.broadcaster_login` — String. The broadcaster's login name.
+  - `data.broadcaster_name` — String. The broadcaster's display name.
+  - `data.id` — String. The ID that uniquely identifies this Custom Power-up.
+  - `data.title` — String. The title of the Custom Power-up.
+  - `data.prompt` — String. The prompt shown to the viewer when they redeem the Custom Power-up if user input is required (see the `is_user_input_required` field).
+  - `data.bits` — Integer. The amount of Bits for the Custom Power-up.
+  - `data.image` — Object, Nullable. A set of custom images for the Custom Power-up. This field is **null** if the broadcaster didn't upload images.
+    - `data.image.url_1x` — String. The URL to a small version of the image.
+    - `data.image.url_2x` — String. The URL to a medium version of the image.
+    - `data.image.url_4x` — String. The URL to a large version of the image.
+  - `data.default_image` — Object. A set of default images for the Custom Power-up.
+    - `data.default_image.url_1x` — String. The URL to a small version of the image.
+    - `data.default_image.url_2x` — String. The URL to a medium version of the image.
+    - `data.default_image.url_4x` — String. The URL to a large version of the image.
+  - `data.background_color` — String. The background color to use for the Custom Power-up. The color is in Hex format (for example, #00E5CB).
+  - `data.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up is enabled. Is **true** if enabled; otherwise, **false**. Disabled Custom Power-ups are not shown to the viewer.
+  - `data.is_user_input_required` — Boolean. A Boolean value that determines whether the user must enter information when redeeming the Custom Power-up. Is **true** if the user is prompted.
+  - `data.max_per_stream_setting` — Object. The settings used to determine whether to apply a maximum to the number of redemptions allowed per live stream.
+    - `data.max_per_stream_setting.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up applies a limit on the number of redemptions allowed per live stream. Is **true** if the Custom Power-up applies a limit.
+    - `data.max_per_stream_setting.max_per_stream` — Int64. The maximum number of redemptions allowed per live stream.
+  - `data.max_per_user_per_stream_setting` — Object. The settings used to determine whether to apply a maximum to the number of redemptions allowed per user per live stream.
+    - `data.max_per_user_per_stream_setting.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up applies a limit on the number of redemptions allowed per user per live stream. Is **true** if the Custom Power-up applies a limit.
+    - `data.max_per_user_per_stream_setting.max_per_user_per_stream` — Int64. The maximum number of redemptions allowed per user per live stream.
+  - `data.global_cooldown_setting` — Object. The settings used to determine whether to apply a cooldown period between redemptions and the length of the cooldown.
+    - `data.global_cooldown_setting.is_enabled` — Boolean. A Boolean value that determines whether to apply a cooldown period. Is **true** if a cooldown period is enabled.
+    - `data.global_cooldown_setting.global_cooldown_seconds` — Int64. The cooldown period, in seconds.
+  - `data.is_paused` — Boolean. A Boolean value that determines whether the Custom Power-up is currently paused. Is **true** if the Custom Power-up is paused. Viewers can't redeem paused Custom Power-ups.
+  - `data.is_in_stock` — Boolean. A Boolean value that determines whether the Custom Power-up is currently in stock. Is **true** if the Custom Power-up is in stock. Viewers can't redeem out of stock Custom Power-ups.
+  - `data.redemptions_redeemed_current_stream` — Integer, Nullable. The number of redemptions redeemed during the current live stream. The number counts against the `max_per_stream_setting` limit. This field is **null** if the broadcaster's stream isn't live or `max_per_stream_setting` isn't enabled.
+  - `data.cooldown_expires_at` — String, Nullable. The timestamp of when the cooldown period expires. Is **null** if the Custom Power-up isn't in a cooldown state. See the `global_cooldown_setting` field.
+
+### Response Codes
+
+- **200 OK** — Successfully created the Custom Power-up.
+- **400 Bad Request**
+  - The request exceeds the maximum number of Custom Power-ups allowed per channel (50).
+  - The *broadcaster_id* query parameter is required.
+  - The *title* field is required.
+  - The *bits* field is required.
+  - The *title* must contain a minimum of 1 character and a maximum of 45 characters.
+  - The *title* must be unique (case-insensitive) amongst the broadcaster's Custom Power-ups.
+  - The *bits* field must be a minimum of 10 and a maximum of 10,000.
+  - The *prompt* field is limited to a maximum of 200 characters.
+  - The *background_color* must be in Hex format (for example, #9147FF).
+  - AutoMod rejected the content in the *title* or *prompt* field.
+  - If *is_max_per_stream_enabled* is **true**, the minimum value for *max_per_stream* is 1.
+  - If *is_max_per_user_per_stream_enabled* is **true**, the minimum value for *max_per_user_per_stream* is 1.
+  - If *is_global_cooldown_enabled* is **true**, the minimum value for *global_cooldown_seconds* is 1 and the maximum is 604,800.
+- **401 Unauthorized**
+  - The ID in *broadcaster_id* must match the user ID in the user access token.
+  - The Authorization header is required and must contain a user access token or an app access token.
+  - The user access token must include the **channel:manage:power_ups** scope.
+  - If you use an app access token, the user in *broadcaster_id* must have authorized your app with the **channel:manage:power_ups** scope.
+  - The access token is not valid.
+  - The client ID specified in the Client-Id header does not match the client ID specified in the access token.
+- **403 Forbidden**
+  - The broadcaster doesn't have access to Custom Power-ups.
+- **429 Too Many Requests**
+  - The app exceeded the per-client rate limit for creating Custom Power-ups.
+- **500 Internal Server Error** — An internal server error occurred. Please report this issue on [our issue tracker](https://github.com/twitchdev/issues/).
+
+### Request Example
+
+```bash
+curl -X POST 'https://api.twitch.tv/helix/bits/custom_power_ups?broadcaster_id=141981764' \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+  -H 'Client-Id: YOUR_CLIENT_ID' \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Alert the Horde","bits":100}'
+```
+
+### Response Example
+
+```json
+{
+  "data": [
+    {
+      "broadcaster_name": "TwitchDev",
+      "broadcaster_login": "twitchdev",
+      "broadcaster_id": "141981764",
+      "id": "92af127c-7326-4483-a52b-b0da0be61c02",
+      "image": null,
+      "background_color": "#9147FF",
+      "is_enabled": true,
+      "bits": 100,
+      "title": "Alert the Horde",
+      "prompt": "",
+      "is_user_input_required": false,
+      "max_per_stream_setting": {
+        "is_enabled": false,
+        "max_per_stream": 0
+      },
+      "max_per_user_per_stream_setting": {
+        "is_enabled": false,
+        "max_per_user_per_stream": 0
+      },
+      "global_cooldown_setting": {
+        "is_enabled": false,
+        "global_cooldown_seconds": 0
+      },
+      "is_paused": false,
+      "is_in_stock": true,
+      "default_image": {
+        "url_1x": "https://static-cdn.jtvnw.net/twilight-static-assets/Default-Power-up-Line-Lightshade-28x28.png",
+        "url_2x": "https://static-cdn.jtvnw.net/twilight-static-assets/Default-Power-up-Line-Lightshade-56x56.png",
+        "url_4x": "https://static-cdn.jtvnw.net/twilight-static-assets/Default-Power-up-Line-Lightshade-112x112.png"
+      },
+      "redemptions_redeemed_current_stream": null,
+      "cooldown_expires_at": null
+    }
+  ]
+}
+```
+
+## Update Custom Power-up {#update-custom-power-up}
+
+Updates a Custom Power-up. The app used to create the Custom Power-up is the only app that may
+update it.
+
+The body of the request should contain only the fields you're updating.
+
+### Endpoint
+
+`PATCH https://api.twitch.tv/helix/bits/custom_power_ups`
+
+### Authorization
+
+Requires one of the following:
+
+- A [user access token](https://dev.twitch.tv/docs/authentication.md#user-access-tokens) that includes the **channel:manage:power_ups** scope. The User ID associated with the token must match the _broadcaster\_id_ in the query parameter.
+- An [app access token](https://dev.twitch.tv/docs/authentication.md#app-access-tokens).
+  The application, through prior authorization, must have been granted:
+  - The **channel:manage:power_ups** scope for the user represented by the *broadcaster_id* query parameter.
+
+### Query Parameters
+
+- `broadcaster_id` — String, **Required**. The ID of the broadcaster that's updating the Custom Power-up. If you use a user access token, this ID must match the user ID in the token.
+- `id` — String, **Required**. The ID of the Custom Power-up to update.
+
+### Request Body
+
+- `is_paused` — Boolean. A Boolean value that determines whether the Custom Power-up is paused. Is **true** if the Custom Power-up is paused. Viewers can't redeem paused Custom Power-ups.
+- `title` — String. The Custom Power-up's title. The title may contain a maximum of 45 characters and it must be unique (case-insensitive) amongst all of the broadcaster's Custom Power-ups.
+- `bits` — Int64. The number of Bits a viewer uses to redeem the Custom Power-up. The minimum is 10 and the maximum is 10,000.
+- `prompt` — String. The prompt shown to the viewer when they redeem the Custom Power-up. Specify a prompt if `is_user_input_required` is **true**. The prompt is limited to a maximum of 200 characters.
+- `is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up is enabled. Viewers see only enabled Custom Power-ups.
+- `background_color` — String. The background color to use for the Custom Power-up. Specify the color using Hex format (for example, #9147FF).
+- `is_user_input_required` — Boolean. A Boolean value that determines whether users must enter information to redeem the Custom Power-up. Set to **true** if user input is required. See the `prompt` field.
+- `is_max_per_stream_enabled` — Boolean. A Boolean value that determines whether to limit the maximum number of redemptions allowed per live stream (see the `max_per_stream` field).
+- `max_per_stream` — Int64. The maximum number of redemptions allowed per live stream. Applied only if `is_max_per_stream_enabled` is **true**. The minimum value is 1.
+- `is_max_per_user_per_stream_enabled` — Boolean. A Boolean value that determines whether to limit the maximum number of redemptions allowed per user per live stream (see the `max_per_user_per_stream` field).
+- `max_per_user_per_stream` — Int64. The maximum number of redemptions allowed per user per live stream. Applied only if `is_max_per_user_per_stream_enabled` is **true**. The minimum value is 1.
+- `is_global_cooldown_enabled` — Boolean. A Boolean value that determines whether to apply a cooldown period between redemptions (see the `global_cooldown_seconds` field for the duration of the cooldown period).
+- `global_cooldown_seconds` — Int64. The cooldown period, in seconds. Applied only if the `is_global_cooldown_enabled` field is **true**. The minimum value is 1 and the maximum value is 604,800 (7 days). The Creator Dashboard shows cooldowns in whole minutes, so a cooldown under 60 seconds appears there as 0 minutes.
+
+### Response Body
+
+- `data` — Object[]. A list that contains the updated Custom Power-up.
+  - `data.broadcaster_id` — String. The ID that uniquely identifies the broadcaster.
+  - `data.broadcaster_login` — String. The broadcaster's login name.
+  - `data.broadcaster_name` — String. The broadcaster's display name.
+  - `data.id` — String. The ID that uniquely identifies this Custom Power-up.
+  - `data.title` — String. The title of the Custom Power-up.
+  - `data.prompt` — String. The prompt shown to the viewer when they redeem the Custom Power-up if user input is required (see the `is_user_input_required` field).
+  - `data.bits` — Integer. The amount of Bits for the Custom Power-up.
+  - `data.image` — Object, Nullable. A set of custom images for the Custom Power-up. This field is **null** if the broadcaster didn't upload images.
+    - `data.image.url_1x` — String. The URL to a small version of the image.
+    - `data.image.url_2x` — String. The URL to a medium version of the image.
+    - `data.image.url_4x` — String. The URL to a large version of the image.
+  - `data.default_image` — Object. A set of default images for the Custom Power-up.
+    - `data.default_image.url_1x` — String. The URL to a small version of the image.
+    - `data.default_image.url_2x` — String. The URL to a medium version of the image.
+    - `data.default_image.url_4x` — String. The URL to a large version of the image.
+  - `data.background_color` — String. The background color to use for the Custom Power-up. The color is in Hex format (for example, #00E5CB).
+  - `data.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up is enabled. Is **true** if enabled; otherwise, **false**. Disabled Custom Power-ups are not shown to the viewer.
+  - `data.is_user_input_required` — Boolean. A Boolean value that determines whether the user must enter information when redeeming the Custom Power-up. Is **true** if the user is prompted.
+  - `data.max_per_stream_setting` — Object. The settings used to determine whether to apply a maximum to the number of redemptions allowed per live stream.
+    - `data.max_per_stream_setting.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up applies a limit on the number of redemptions allowed per live stream. Is **true** if the Custom Power-up applies a limit.
+    - `data.max_per_stream_setting.max_per_stream` — Int64. The maximum number of redemptions allowed per live stream.
+  - `data.max_per_user_per_stream_setting` — Object. The settings used to determine whether to apply a maximum to the number of redemptions allowed per user per live stream.
+    - `data.max_per_user_per_stream_setting.is_enabled` — Boolean. A Boolean value that determines whether the Custom Power-up applies a limit on the number of redemptions allowed per user per live stream. Is **true** if the Custom Power-up applies a limit.
+    - `data.max_per_user_per_stream_setting.max_per_user_per_stream` — Int64. The maximum number of redemptions allowed per user per live stream.
+  - `data.global_cooldown_setting` — Object. The settings used to determine whether to apply a cooldown period between redemptions and the length of the cooldown.
+    - `data.global_cooldown_setting.is_enabled` — Boolean. A Boolean value that determines whether to apply a cooldown period. Is **true** if a cooldown period is enabled.
+    - `data.global_cooldown_setting.global_cooldown_seconds` — Int64. The cooldown period, in seconds.
+  - `data.is_paused` — Boolean. A Boolean value that determines whether the Custom Power-up is currently paused. Is **true** if the Custom Power-up is paused. Viewers can't redeem paused Custom Power-ups.
+  - `data.is_in_stock` — Boolean. A Boolean value that determines whether the Custom Power-up is currently in stock. Is **true** if the Custom Power-up is in stock. Viewers can't redeem out of stock Custom Power-ups.
+  - `data.redemptions_redeemed_current_stream` — Integer, Nullable. The number of redemptions redeemed during the current live stream. The number counts against the `max_per_stream_setting` limit. This field is **null** if the broadcaster's stream isn't live or `max_per_stream_setting` isn't enabled.
+  - `data.cooldown_expires_at` — String, Nullable. The timestamp of when the cooldown period expires. Is **null** if the Custom Power-up isn't in a cooldown state. See the `global_cooldown_setting` field.
+
+### Response Codes
+
+- **200 OK** — Successfully updated the Custom Power-up.
+- **400 Bad Request**
+  - The *broadcaster_id* query parameter is required.
+  - The *id* query parameter is required.
+  - The *title* must contain a minimum of 1 character and a maximum of 45 characters.
+  - The *title* must be unique (case-insensitive) amongst the broadcaster's Custom Power-ups.
+  - The *bits* field must be a minimum of 10 and a maximum of 10,000.
+  - The *prompt* field is limited to a maximum of 200 characters.
+  - The *background_color* must be in Hex format (for example, #9147FF).
+  - AutoMod rejected the content in the *title* or *prompt* field.
+  - If *is_max_per_stream_enabled* is **true**, the minimum value for *max_per_stream* is 1.
+  - If *is_max_per_user_per_stream_enabled* is **true**, the minimum value for *max_per_user_per_stream* is 1.
+  - If *is_global_cooldown_enabled* is **true**, the minimum value for *global_cooldown_seconds* is 1 and the maximum is 604,800.
+  - The *max_per_stream* field is required if *is_max_per_stream_enabled* is **true**.
+  - The *max_per_user_per_stream* field is required if *is_max_per_user_per_stream_enabled* is **true**.
+  - The *global_cooldown_seconds* field is required if *is_global_cooldown_enabled* is **true**.
+- **401 Unauthorized**
+  - The ID in *broadcaster_id* must match the user ID in the user access token.
+  - The Authorization header is required and must contain a user access token or an app access token.
+  - The user access token must include the **channel:manage:power_ups** scope.
+  - If you use an app access token, the user in *broadcaster_id* must have authorized your app with the **channel:manage:power_ups** scope.
+  - The access token is not valid.
+  - The client ID specified in the Client-Id header does not match the client ID specified in the access token.
+- **403 Forbidden**
+  - The ID in the Client-Id header must match the client ID used to create the Custom Power-up.
+  - The broadcaster doesn't have access to Custom Power-ups.
+- **404 Not Found**
+  - The Custom Power-up specified in the *id* query parameter was not found.
+- **429 Too Many Requests**
+  - The app exceeded the per-client rate limit for updating Custom Power-ups.
+- **500 Internal Server Error** — An internal server error occurred. Please report this issue on [our issue tracker](https://github.com/twitchdev/issues/).
+
+### Request Example
+
+```bash
+curl -X PATCH 'https://api.twitch.tv/helix/bits/custom_power_ups?broadcaster_id=141981764&id=92af127c-7326-4483-a52b-b0da0be61c02' \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+  -H 'Client-Id: YOUR_CLIENT_ID' \
+  -H 'Content-Type: application/json' \
+  -d '{"is_enabled":false}'
+```
+
+### Response Example
+
+```json
+{
+  "data": [
+    {
+      "broadcaster_name": "TwitchDev",
+      "broadcaster_login": "twitchdev",
+      "broadcaster_id": "141981764",
+      "id": "92af127c-7326-4483-a52b-b0da0be61c02",
+      "image": null,
+      "background_color": "#9147FF",
+      "is_enabled": false,
+      "bits": 100,
+      "title": "Alert the Horde",
+      "prompt": "",
+      "is_user_input_required": false,
+      "max_per_stream_setting": {
+        "is_enabled": false,
+        "max_per_stream": 0
+      },
+      "max_per_user_per_stream_setting": {
+        "is_enabled": false,
+        "max_per_user_per_stream": 0
+      },
+      "global_cooldown_setting": {
+        "is_enabled": false,
+        "global_cooldown_seconds": 0
+      },
+      "is_paused": false,
+      "is_in_stock": true,
+      "default_image": {
+        "url_1x": "https://static-cdn.jtvnw.net/twilight-static-assets/Default-Power-up-Line-Lightshade-28x28.png",
+        "url_2x": "https://static-cdn.jtvnw.net/twilight-static-assets/Default-Power-up-Line-Lightshade-56x56.png",
+        "url_4x": "https://static-cdn.jtvnw.net/twilight-static-assets/Default-Power-up-Line-Lightshade-112x112.png"
+      },
+      "redemptions_redeemed_current_stream": null,
+      "cooldown_expires_at": null
+    }
+  ]
+}
+```
+
+## Delete Custom Power-up {#delete-custom-power-up}
+
+Deletes a Custom Power-up that the broadcaster created. The app used to create the Custom
+Power-up is the only app that may delete it.
+
+If the Custom Power-up is currently available on the channel, it's removed.
+
+### Endpoint
+
+`DELETE https://api.twitch.tv/helix/bits/custom_power_ups`
+
+### Authorization
+
+Requires one of the following:
+
+- A [user access token](https://dev.twitch.tv/docs/authentication.md#user-access-tokens) that includes the **channel:manage:power_ups** scope. The User ID associated with the token must match the _broadcaster\_id_ in the query parameter.
+- An [app access token](https://dev.twitch.tv/docs/authentication.md#app-access-tokens).
+  The application, through prior authorization, must have been granted:
+  - The **channel:manage:power_ups** scope for the user represented by the *broadcaster_id* query parameter.
+
+### Query Parameters
+
+- `broadcaster_id` — String, **Required**. The ID of the broadcaster that created the Custom Power-up. If you use a user access token, this ID must match the user ID in the token.
+- `id` — String, **Required**. The ID of the Custom Power-up to delete.
+
+### Response Codes
+
+- **204 No Content** — Successfully deleted the Custom Power-up.
+- **400 Bad Request**
+  - The *broadcaster_id* query parameter is required.
+  - The *id* query parameter is required.
+- **401 Unauthorized**
+  - The ID in *broadcaster_id* must match the user ID in the user access token.
+  - The Authorization header is required and must contain a user access token or an app access token.
+  - The user access token must include the **channel:manage:power_ups** scope.
+  - If you use an app access token, the user in *broadcaster_id* must have authorized your app with the **channel:manage:power_ups** scope.
+  - The access token is not valid.
+  - The client ID specified in the Client-Id header does not match the client ID specified in the access token.
+- **403 Forbidden**
+  - The ID in the Client-Id header must match the client ID used to create the Custom Power-up.
+  - The broadcaster doesn't have access to Custom Power-ups.
+- **404 Not Found**
+  - The Custom Power-up specified in the *id* query parameter was not found.
+- **429 Too Many Requests**
+  - The app exceeded the per-client rate limit for deleting Custom Power-ups.
+- **500 Internal Server Error** — An internal server error occurred. Please report this issue on [our issue tracker](https://github.com/twitchdev/issues/).
+
+### Request Example
+
+```bash
+curl -X DELETE 'https://api.twitch.tv/helix/bits/custom_power_ups?broadcaster_id=141981764&id=92af127c-7326-4483-a52b-b0da0be61c02' \
+  -H 'Authorization: Bearer YOUR_ACCESS_TOKEN' \
+  -H 'Client-Id: YOUR_CLIENT_ID'
 ```
 
 ## Get Bits Leaderboard {#get-bits-leaderboard}
