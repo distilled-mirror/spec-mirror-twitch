@@ -43,6 +43,7 @@ Requires one of the following:
   - `data.gifter_id` — String. The ID of the user that gifted the subscription to the user. Is an empty string if `is_gift` is **false**. For an anonymous gift, the ID is 274598607, which identifies the ananonymousgifter account.
   - `data.gifter_login` — String. The gifter's login name. Is an empty string if `is_gift` is **false**.
   - `data.gifter_name` — String. The gifter's display name. Is an empty string if `is_gift` is **false**.
+  - `data.is_free_trial` — Boolean. A Boolean value that determines whether the subscription is in a free trial. Is **true** while the user is in the free trial period, and **false** once the user pays for the subscription.
   - `data.is_gift` — Boolean. A Boolean value that determines whether the subscription is a gift subscription. Is **true** if the subscription was gifted.
   - `data.plan_name` — String. The name of the subscription.
   - `data.tier` — String. The type of subscription.
@@ -99,6 +100,7 @@ curl -X GET 'https://api.twitch.tv/helix/subscriptions?broadcaster_id=141981764'
       "gifter_id": "12826",
       "gifter_login": "twitch",
       "gifter_name": "Twitch",
+      "is_free_trial": false,
       "is_gift": true,
       "tier": "1000",
       "plan_name": "Channel Subscription (twitchdev)",
@@ -147,6 +149,7 @@ Requires one of the following:
   - `data.gifter_id` — String. The ID of the user that gifted the subscription. The object includes this field only if `is_gift` is **true**. For an anonymous gift, the ID is 274598607, which identifies the ananonymousgifter account.
   - `data.gifter_login` — String. The gifter's login name. The object includes this field only if `is_gift` is **true**.
   - `data.gifter_name` — String. The gifter's display name. The object includes this field only if `is_gift` is **true**.
+  - `data.is_free_trial` — Boolean. A Boolean value that determines whether the subscription is in a free trial. Is **true** while the user is in the free trial period, and **false** once the user pays for the subscription.
   - `data.is_gift` — Boolean. A Boolean value that determines whether the subscription is a gift subscription. Is **true** if the subscription was gifted.
   - `data.tier` — String. The type of subscription.
     Possible values:
@@ -189,6 +192,7 @@ curl -X GET 'https://api.twitch.tv/helix/subscriptions/user?broadcaster_id=14974
       "broadcaster_id": "149747285",
       "broadcaster_name": "TwitchPresents",
       "broadcaster_login": "twitchpresents",
+      "is_free_trial": true,
       "is_gift": false,
       "tier": "1000"
     }
