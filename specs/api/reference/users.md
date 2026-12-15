@@ -497,7 +497,7 @@ Requires one of the following:
     - `data.overlay.id` — String. An ID that identifies the extension.
     - `data.overlay.version` — String. The extension's version.
     - `data.overlay.name` — String. The extension's name.
-  - `data.component` — map[string]Object. A dictionary that contains the data for a video-component extension. The dictionary always contains the keys 1 and 2, one for each component slot. The following fields contain the component's data for each key.
+  - `data.component` — map[string]Object. A dictionary that contains the data for a video-component extension. The dictionary always contains the keys 1, 2, and 3, one for each component slot. The following fields contain the component's data for each key.
     - `data.component.active` — Boolean. A Boolean value that determines the extension's activation state. If **false**, the user has not configured this component extension, and the object contains only this field.
     - `data.component.id` — String. An ID that identifies the extension.
     - `data.component.version` — String. The extension's version.
@@ -566,6 +566,9 @@ curl -X GET 'https://api.twitch.tv/helix/users/extensions' \
         "y": 0
       },
       "2": {
+        "active": false
+      },
+      "3": {
         "active": false
       }
     }
